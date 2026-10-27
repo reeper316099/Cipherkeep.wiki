@@ -5,14 +5,14 @@
 
 The following files were used as context for generating this wiki page:
 
-- [.githooks/pre-commit](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/.githooks/pre-commit)
-- [.prettierrc](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/.prettierrc)
-- [LICENSE](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/LICENSE)
-- [README.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md)
-- [eslint.config.js](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/eslint.config.js)
-- [fixtures/synthetic/.gitkeep](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/fixtures/synthetic/.gitkeep)
-- [package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/package.json)
-- [packages/server/src/index.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts)
+- [.githooks/pre-commit](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.githooks/pre-commit)
+- [.prettierrc](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.prettierrc)
+- [LICENSE](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/LICENSE)
+- [README.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md)
+- [eslint.config.js](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/eslint.config.js)
+- [fixtures/synthetic/.gitkeep](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/fixtures/synthetic/.gitkeep)
+- [package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json)
+- [packages/server/src/index.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts)
 
 </details>
 
@@ -208,4 +208,4 @@ node scripts/check-public-repo.mjs --staged
 Sources: `.githooks/pre-commit:1-3`, `README.md:85-89`
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

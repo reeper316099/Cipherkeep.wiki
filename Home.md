@@ -5,10 +5,10 @@
 
 The following files were used as context for generating this wiki page:
 
-- [README.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md)
-- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/ARCHITECTURE.md)
-- [eslint.config.js](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/eslint.config.js)
-- [package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/package.json)
+- [README.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md)
+- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md)
+- [eslint.config.js](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/eslint.config.js)
+- [package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json)
 
 </details>
 
@@ -20,7 +20,7 @@ This page serves as the high-level parent guide for the codebase architecture, w
 - For installation, npm scripts, and development workflows, see [Getting Started & Development Workflow](Getting-Started-and-Development-Workflow).
 - For process models, runtime lifecycles, and request/data flows, see [System Architecture](System-Architecture).
 
-Sources: [README.md:1-9](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md#L1-L9), [package.json:10-13](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/package.json#L10-L13)
+Sources: [README.md:1-9](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L1-L9), [package.json:10-13](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json#L10-L13)
 
 ## Monorepo Layout & Workspaces
 
@@ -50,7 +50,7 @@ graph TD
 ```
 *Figure 1: Monorepo workspace dependencies and high-level interaction channels.*
 
-Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md#L61-L74), [package.json:10-13](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/package.json#L10-L13)
+Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L61-L74), [package.json:10-13](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json#L10-L13)
 
 The monorepo packages map to distinct architectural layers:
 - `packages/shared`: Exposes `APP_NAME`, Zod validation schemas, study algorithms, and Notion parsing utilities [README.md:65].
@@ -59,7 +59,7 @@ The monorepo packages map to distinct architectural layers:
 - `apps/web`: React and Vite frontend interface [docs/ARCHITECTURE.md:5].
 - `apps/desktop`: Electron main process and preload script managing application windows, security policies, and binary packaging [docs/ARCHITECTURE.md:4].
 
-Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md#L61-L74), [docs/ARCHITECTURE.md:3-11](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/ARCHITECTURE.md#L3-L11)
+Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L61-L74), [docs/ARCHITECTURE.md:3-11](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L3-L11)
 
 ## Key Concepts & Architecture Overview
 
@@ -92,14 +92,14 @@ graph TD
 ```
 *Figure 2: Runtime flow bridging Electron process boundaries to the storage layer.*
 
-Sources: [docs/ARCHITECTURE.md:13-32](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L32)
+Sources: [docs/ARCHITECTURE.md:13-32](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L32)
 
 Key subsystems include:
 - **Storage & Encryption at Rest**: Data persistence is managed via `JsonStore` and `JsonFile`, supporting optional AES-256-GCM encryption through pluggable `Codec` instances [docs/ARCHITECTURE.md:25-29].
 - **Import/Export Pipelines**: Importers validate data streams into pure in-memory plans before committing changes, enabling one-click transaction rollbacks [docs/ARCHITECTURE.md:33-38].
 - **Study Engine**: Computes spaced-repetition schedules, threat levels, and skill maps dynamically from user interaction data [README.md:18].
 
-Sources: [README.md:11-33](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md#L11-L33), [docs/ARCHITECTURE.md:13-42](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L42)
+Sources: [README.md:11-33](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L11-L33), [docs/ARCHITECTURE.md:13-42](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L42)
 
 ## Child Pages & Detailed Guides
 
@@ -107,7 +107,7 @@ To dive deeper into specific subsystems of Cipherkeep, refer to the following ch
 - **[Getting Started & Development Workflow](Getting-Started-and-Development-Workflow)**: Installation instructions, local development commands (`npm run dev`, `npm run test`, `npm run desktop:start`), proxy configuration, and linting rules.
 - **[System Architecture](System-Architecture)**: Detailed breakdown of the multi-process model, Fastify app swapping (open vs. locked states), and end-to-end data flow references.
 
-Sources: [README.md:36-56](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/README.md#L36-L56), [docs/ARCHITECTURE.md:13-22](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L22)
+Sources: [README.md:36-56](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L36-L56), [docs/ARCHITECTURE.md:13-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L22)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

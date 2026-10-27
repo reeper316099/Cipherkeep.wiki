@@ -5,10 +5,10 @@
 
 The following files were used as context for generating this wiki page:
 
-- [docs/STUDY_ENGINE.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/STUDY_ENGINE.md)
-- [packages/server/src/study.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/study.ts)
-- [packages/shared/src/study/skills.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/shared/src/study/skills.ts)
-- [packages/shared/src/study/stats.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/shared/src/study/stats.ts)
+- [docs/STUDY_ENGINE.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/STUDY_ENGINE.md)
+- [packages/server/src/study.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/study.ts)
+- [packages/shared/src/study/skills.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/shared/src/study/skills.ts)
+- [packages/shared/src/study/stats.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/shared/src/study/stats.ts)
 
 </details>
 
@@ -119,4 +119,4 @@ Each study rating appends a JSON record to monthly JSONL session logs located at
 Sources: `packages/server/src/study.ts:177-184`
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

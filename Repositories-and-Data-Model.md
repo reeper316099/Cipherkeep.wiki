@@ -5,9 +5,9 @@
 
 The following files were used as context for generating this wiki page:
 
-- [docs/DATA_FORMAT.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/DATA_FORMAT.md)
-- [packages/server/src/repo.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/repo.ts)
-- [packages/shared/src/index.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/shared/src/index.ts)
+- [docs/DATA_FORMAT.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/DATA_FORMAT.md)
+- [packages/server/src/repo.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/repo.ts)
+- [packages/shared/src/index.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/shared/src/index.ts)
 
 </details>
 
@@ -74,4 +74,4 @@ graph TD
 - **[Search, Links & Overview](Search-Links-and-Overview)**: Covers the MiniSearch-powered full-text search index, wiki-link and backlink graph resolution, and dashboard overview data aggregation.
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

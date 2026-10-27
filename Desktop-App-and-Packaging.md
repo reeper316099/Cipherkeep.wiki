@@ -5,8 +5,8 @@
 
 The following files were used as context for generating this wiki page:
 
-- [apps/desktop/package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/desktop/package.json)
-- [docs/PACKAGING.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/PACKAGING.md)
+- [apps/desktop/package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/package.json)
+- [docs/PACKAGING.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/PACKAGING.md)
 
 </details>
 
@@ -22,7 +22,7 @@ For deep technical details, see the child pages:
 - [Electron Main, Preload & Security](Electron-Main-Preload-and-Security) — Main process bootstrap, window management, IPC bridges, and security hardening [docs/PACKAGING.md:16-19].
 - [Build & Distribution](Build-and-Distribution) — Bundling scripts, `electron-builder` configuration, and CI release workflows [docs/PACKAGING.md:6-14].
 
-Sources: [apps/desktop/package.json:1-24](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/desktop/package.json#L1-L24), [docs/PACKAGING.md:1-38](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/PACKAGING.md#L1-L38)
+Sources: [apps/desktop/package.json:1-24](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/package.json#L1-L24), [docs/PACKAGING.md:1-38](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/PACKAGING.md#L1-L38)
 
 ---
 
@@ -41,7 +41,7 @@ graph TD
 ```
 *Figure 1: High-level process architecture of the Cipherkeep desktop application shell.*
 
-Sources: [docs/PACKAGING.md:16-19](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/PACKAGING.md#L16-L19)
+Sources: [docs/PACKAGING.md:16-19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/PACKAGING.md#L16-L19)
 
 ---
 
@@ -61,7 +61,7 @@ graph TD
 
 Supported targets include Windows (NSIS and portable `.exe`), macOS (universal `.dmg` supporting arm64 and x86_64), and Linux (AppImage, `.deb`, and `.rpm`) [docs/PACKAGING.md:14]. Automated workflows handle continuous integration testing and draft releases upon tagging [docs/PACKAGING.md:14].
 
-Sources: [apps/desktop/package.json:15-19](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/desktop/package.json#L15-L19), [docs/PACKAGING.md:1-15](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/PACKAGING.md#L1-L15)
+Sources: [apps/desktop/package.json:15-19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/package.json#L15-L19), [docs/PACKAGING.md:1-15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/PACKAGING.md#L1-L15)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

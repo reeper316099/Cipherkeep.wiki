@@ -5,10 +5,10 @@
 
 The following files were used as context for generating this wiki page:
 
-- [docs/SECURITY.md](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/docs/SECURITY.md)
-- [packages/server/src/vault-routes.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/vault-routes.ts)
-- [packages/server/src/vault.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/vault.ts)
-- [packages/server/test/vault.test.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/test/vault.test.ts)
+- [docs/SECURITY.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/SECURITY.md)
+- [packages/server/src/vault-routes.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/vault-routes.ts)
+- [packages/server/src/vault.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/vault.ts)
+- [packages/server/test/vault.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/vault.test.ts)
 
 </details>
 
@@ -187,4 +187,4 @@ When encryption is turned on, old plaintext backups are deleted (governed by `de
 Sources: `[docs/SECURITY.md:26-44]`, `[packages/server/test/vault.test.ts:117-158]`
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

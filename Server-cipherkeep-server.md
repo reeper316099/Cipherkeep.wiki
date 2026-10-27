@@ -5,11 +5,11 @@
 
 The following files were used as context for generating this wiki page:
 
-- [.prettierignore](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/.prettierignore)
-- [packages/server/package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/package.json)
-- [packages/server/src/app.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts)
-- [packages/server/src/index.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts)
-- [packages/server/test/import.test.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/test/import.test.ts)
+- [.prettierignore](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.prettierignore)
+- [packages/server/package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/package.json)
+- [packages/server/src/app.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts)
+- [packages/server/src/index.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts)
+- [packages/server/test/import.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts)
 
 </details>
 
@@ -25,7 +25,7 @@ For comprehensive details on specific subsystems, refer to the child pages:
 - Vault & Encryption Routes: See [Vault & Encryption Routes](Vault-and-Encryption-Routes)
 - Study Engine Service: See [Study Engine Service](Study-Engine-Service)
 
-Sources: [packages/server/package.json:1-32](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/package.json#L1-L32), [packages/server/src/index.ts:1-56](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L1-L56)
+Sources: [packages/server/package.json:1-32](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/package.json#L1-L32), [packages/server/src/index.ts:1-56](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L1-L56)
 
 ```mermaid
 graph TD
@@ -48,7 +48,7 @@ graph TD
   APIEndpoints --> buildApp
   VaultControl --> registerVaultRoutes
 ```
-Sources: [packages/server/src/index.ts:44-144](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L44-L144), [packages/server/src/app.ts:1-19](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L1-L19)
+Sources: [packages/server/src/index.ts:44-144](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L44-L144), [packages/server/src/app.ts:1-19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L1-L19)
 
 ## 3.1 Context & Configuration
 
@@ -56,7 +56,7 @@ The context bootstrap process initializes the application runtime state, resolvi
 
 For full details on data directory resolution, config lifecycle, and event handling, see [Context & Configuration](Context-and-Configuration).
 
-Sources: [packages/server/src/index.ts:119-144](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L119-L144)
+Sources: [packages/server/src/index.ts:119-144](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L119-L144)
 
 ## 3.2 Repositories & Data Model
 
@@ -81,9 +81,9 @@ graph TD
   
   Query -.-> NoteRepo
 ```
-Sources: [packages/server/src/app.ts:21-22](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L21-L22), [packages/server/src/index.ts:24](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L24)
+Sources: [packages/server/src/app.ts:21-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L21-L22), [packages/server/src/index.ts:24](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L24)
 
-Sources: [packages/server/src/app.ts:18-22](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L18-L22)
+Sources: [packages/server/src/app.ts:18-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L18-L22)
 
 ## 3.3 HTTP API Layer
 
@@ -91,7 +91,7 @@ The HTTP API layer uses Fastify for app wiring, enforcing bearer token authentic
 
 For full routing specifications, static file serving mechanics, and error handling, see [HTTP API Layer](HTTP-API-Layer).
 
-Sources: [packages/server/src/app.ts:47-99](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L47-L99), [packages/server/src/index.ts:44-57](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L44-L57)
+Sources: [packages/server/src/app.ts:47-99](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L47-L99), [packages/server/src/index.ts:44-57](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L44-L57)
 
 ## 3.4 Import & Export Pipeline
 
@@ -105,7 +105,7 @@ Live Notion workspace ingestion is supported through the integration token runne
 ### 3.4.2 Starter Pack & Fixtures
 First-launch seeding applies a pre-configured starter pack, while synthetic Notion export fixtures validate the import pipeline. For details, see [Starter Pack & Fixtures](Starter-Pack-and-Fixtures).
 
-Sources: [packages/server/test/import.test.ts:30-48](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/test/import.test.ts#L30-L48), [packages/server/src/app.ts:33-45](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L33-L45)
+Sources: [packages/server/test/import.test.ts:30-48](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts#L30-L48), [packages/server/src/app.ts:33-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L33-L45)
 
 ## 3.5 Vault & Encryption Routes
 
@@ -113,7 +113,7 @@ Vault controls manage passphrase and recovery-key workflows, providing lock and 
 
 For implementation details on unlocking sequences and key management, see [Vault & Encryption Routes](Vault-and-Encryption-Routes).
 
-Sources: [packages/server/src/index.ts:60-117](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/index.ts#L60-L117), [packages/server/src/app.ts:19](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/app.ts#L19)
+Sources: [packages/server/src/index.ts:60-117](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L60-L117), [packages/server/src/app.ts:19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L19)
 
 ## 3.6 Study Engine Service
 
@@ -121,7 +121,7 @@ The study engine computes spaced repetition scheduling schedules, manages skills
 
 For details on the spaced repetition algorithm and skill graph calculations, see [Study Engine Service](Study-Engine-Service).
 
-Sources: [packages/server/package.json:11-23](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/package.json#L11-L23)
+Sources: [packages/server/package.json:11-23](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/package.json#L11-L23)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

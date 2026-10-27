@@ -33,4 +33,4 @@
 - [Glossary](Glossary)
 
 ---
-[Repository](https://github.com/reeper316099/Cipherkeeep) · [Security notes](https://github.com/reeper316099/Cipherkeeep/blob/main/docs/SECURITY.md)
+[Repository](https://github.com/reeper316099/Cipherkeep) · [Security notes](https://github.com/reeper316099/Cipherkeep/blob/main/docs/SECURITY.md)

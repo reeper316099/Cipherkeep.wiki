@@ -5,9 +5,9 @@
 
 The following files were used as context for generating this wiki page:
 
-- [packages/jsonstore/src/backup.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/backup.ts)
-- [packages/jsonstore/src/errors.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/errors.ts)
-- [packages/jsonstore/src/lock.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/lock.ts)
+- [packages/jsonstore/src/backup.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/backup.ts)
+- [packages/jsonstore/src/errors.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/errors.ts)
+- [packages/jsonstore/src/lock.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/lock.ts)
 
 </details>
 
@@ -96,4 +96,4 @@ graph TD
 Sources: `packages/jsonstore/src/errors.ts:1-21`
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

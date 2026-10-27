@@ -5,8 +5,8 @@
 
 The following files were used as context for generating this wiki page:
 
-- [apps/web/package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/web/package.json)
-- [apps/web/src/App.tsx](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/web/src/App.tsx)
+- [apps/web/package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/web/package.json)
+- [apps/web/src/App.tsx](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/web/src/App.tsx)
 
 </details>
 
@@ -24,7 +24,7 @@ As a parent page, this document outlines the core structural layers of the front
 
 ## Frontend Architecture & System Flow
 
-The frontend application initializes inside `src/App.tsx`, where it wraps the router and query providers within a security barrier (`VaultGate`) to ensure sensitive data remains locked until the user authenticates with their passphrase or recovery key [apps/web/src/App.tsx:36-62](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/web/src/App.tsx#L36-L62). Theme synchronization is managed by `ThemeSync`, which observes user settings and system color schemes [apps/web/src/App.tsx:22-34](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/web/src/App.tsx#L22-L34).
+The frontend application initializes inside `src/App.tsx`, where it wraps the router and query providers within a security barrier (`VaultGate`) to ensure sensitive data remains locked until the user authenticates with their passphrase or recovery key [apps/web/src/App.tsx:36-62](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/web/src/App.tsx#L36-L62). Theme synchronization is managed by `ThemeSync`, which observes user settings and system color schemes [apps/web/src/App.tsx:22-34](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/web/src/App.tsx#L22-L34).
 
 The following diagram bridges the high-level application structure to code entities within `apps/web`:
 
@@ -44,7 +44,7 @@ graph TD
 ```
 *Figure 4.1: High-level component routing hierarchy in `apps/web`.*
 
-Sources: [`apps/web/src/App.tsx:1-62`](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/`apps/web/src/App.tsx:1-62`)
+Sources: [`apps/web/src/App.tsx:1-62`](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/`apps/web/src/App.tsx:1-62`)
 
 ---
 
@@ -52,11 +52,11 @@ Sources: [`apps/web/src/App.tsx:1-62`](https://github.com/reeper316099/Cipherkee
 
 ### 4.1. Shell, Routing & Shared Components
 
-The layout shell provides responsive navigation, sidebar toggles, and master-detail split views across all feature pages. Client-side routing is handled via `react-router-dom` using `HashRouter` to support both web and desktop environments seamlessly [apps/web/src/App.tsx:38](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/apps/web/src/App.tsx#L38). Reusable UI components such as dialogs, command palettes, help overlays, and keyboard shortcut listeners are structured to maintain consistent ergonomics across the application.
+The layout shell provides responsive navigation, sidebar toggles, and master-detail split views across all feature pages. Client-side routing is handled via `react-router-dom` using `HashRouter` to support both web and desktop environments seamlessly [apps/web/src/App.tsx:38](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/web/src/App.tsx#L38). Reusable UI components such as dialogs, command palettes, help overlays, and keyboard shortcut listeners are structured to maintain consistent ergonomics across the application.
 
 For details, see [Shell, Routing & Shared Components](Shell-Routing-and-Shared-Components).
 
-Sources: [`apps/web/src/App.tsx:36-62`](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/`apps/web/src/App.tsx:36-62`)
+Sources: [`apps/web/src/App.tsx:36-62`](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/`apps/web/src/App.tsx:36-62`)
 
 ---
 
@@ -66,7 +66,7 @@ Communication with the backend server (`@cipherkeep/server`) is centralized thro
 
 For details, see [API Client & Entity Layer](API-Client-and-Entity-Layer).
 
-Sources: [`apps/web/src/App.tsx:19-23`](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/`apps/web/src/App.tsx:19-23`)
+Sources: [`apps/web/src/App.tsx:19-23`](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/`apps/web/src/App.tsx:19-23`)
 
 ---
 
@@ -76,7 +76,7 @@ Cipherkeep includes a diverse suite of specialized feature pages tailored for cy
 
 For details, see [Feature Pages](Feature-Pages).
 
-Sources: [`apps/web/src/App.tsx:4-15`](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/`apps/web/src/App.tsx:4-15`)
+Sources: [`apps/web/src/App.tsx:4-15`](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/`apps/web/src/App.tsx:4-15`)
 
 ---
 
@@ -86,7 +86,7 @@ The settings and administrative interfaces provide tools for library configurati
 
 For details, see [Import, Settings & Vault UI](Import-Settings-and-Vault-UI).
 
-Sources: [`apps/web/src/App.tsx:16-18`](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/`apps/web/src/App.tsx:16-18`)
+Sources: [`apps/web/src/App.tsx:16-18`](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/`apps/web/src/App.tsx:16-18`)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

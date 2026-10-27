@@ -5,11 +5,11 @@
 
 The following files were used as context for generating this wiki page:
 
-- [packages/jsonstore/package.json](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/package.json)
-- [packages/jsonstore/src/index.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/index.ts)
-- [packages/server/src/activity.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/activity.ts)
-- [packages/server/src/config-files.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/config-files.ts)
-- [packages/server/src/context.ts](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/context.ts)
+- [packages/jsonstore/package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/package.json)
+- [packages/jsonstore/src/index.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/index.ts)
+- [packages/server/src/activity.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/activity.ts)
+- [packages/server/src/config-files.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/config-files.ts)
+- [packages/server/src/context.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/context.ts)
 
 </details>
 
@@ -29,7 +29,7 @@ This page serves as a high-level overview of the storage engine architecture. Fo
 
 ## Storage Engine Architecture
 
-The storage engine exposes its core components via its root entry point `[packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7)`. The central orchestrator is `JsonStore`, which coordinates access to individual JSON files (`JsonFile`), concurrent operation queues (`KeyedMutex`), backup scheduling (`BackupManager`), single-instance locks (`InstanceLock`), and encryption codecs (`CodecHolder`).
+The storage engine exposes its core components via its root entry point `[packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7)`. The central orchestrator is `JsonStore`, which coordinates access to individual JSON files (`JsonFile`), concurrent operation queues (`KeyedMutex`), backup scheduling (`BackupManager`), single-instance locks (`InstanceLock`), and encryption codecs (`CodecHolder`).
 
 ```mermaid
 graph TD
@@ -46,7 +46,7 @@ graph TD
     CC["createContext (packages/server/src/context.ts)"] --> JS
   end
 ```
-*Sources: [packages/jsonstore/package.json:1-22](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/package.json#L1-L22), [packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7), [packages/server/src/context.ts:54-150](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/context.ts#L54-L150)*
+*Sources: [packages/jsonstore/package.json:1-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/package.json#L1-L22), [packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7), [packages/server/src/context.ts:54-150](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/context.ts#L54-L150)*
 
 ---
 
@@ -68,7 +68,7 @@ Data security is handled through a pluggable codec architecture managed by `Code
 Operational safety features protect the data store from concurrent corruption and data loss. `BackupManager` handles retention policies and stale checks, `InstanceLock` enforces single-instance execution per data directory using OS file locking, and a structured error taxonomy handles storage-specific failure modes.
 - For details, see [Backups, Locking & Errors](Backups-Locking-and-Errors).
 
-*Sources: [packages/jsonstore/package.json:1-22](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/package.json#L1-L22), [packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7), [packages/server/src/context.ts:54-150](https://github.com/reeper316099/Cipherkeeep/blob/9bbca00e/packages/server/src/context.ts#L54-L150) *
+*Sources: [packages/jsonstore/package.json:1-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/package.json#L1-L22), [packages/jsonstore/src/index.ts:1-7](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/jsonstore/src/index.ts#L1-L7), [packages/server/src/context.ts:54-150](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/context.ts#L54-L150) *
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
