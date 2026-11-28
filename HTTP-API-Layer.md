@@ -5,9 +5,10 @@
 
 The following files were used as context for generating this wiki page:
 
-- [packages/server/src/app.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts)
-- [packages/server/src/index.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts)
-- [packages/server/test/static.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/static.test.ts)
+- [go/internal/api/api_test.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go)
+- [go/internal/api/events.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go)
+- [go/internal/api/http.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/http.go)
+- [go/internal/api/routes.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/routes.go)
 
 </details>
 
@@ -15,101 +16,130 @@ The following files were used as context for generating this wiki page:
 
 ## Purpose and Scope
 
-The HTTP API Layer, implemented within `@cipherkeep/server` using the [Fastify](https://www.fastify.io/) framework, handles incoming client requests, enforces authentication, routes CRUD/meta/search queries across collections, serves the bundled desktop/web user interface, and enforces security headers and path traversal protections [packages/server/src/app.ts:1-99](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L1-L99), [packages/server/src/index.ts:38-205](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L38-L205). 
+The HTTP API Layer, implemented in Go under [go/internal/api](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api), provides the HTTP and in-process request handling bridge for Cipherkeep [go/internal/api/api_test.go:26-28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L26-L28). It encompasses `server.go`, `http.go`, `routes.go`, and `events.go` to handle bearer-token authentication, loopback host validation, CRUD endpoints across all collections, metadata queries, full-text search, Server-Sent Events (SSE) streaming, static user interface asset serving, and locked handler behavior when the vault is encrypted [go/internal/api/server.go:1-120](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/server.go#L1-L120), [go/internal/api/routes.go:59-80](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/routes.go#L59-L80), [go/internal/api/events.go:27-74](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L27-L74).
 
-Sources: `packages/server/src/app.ts:1-99`, `packages/server/src/index.ts:38-205`
+Sources: [go/internal/api/api_test.go:26-28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L26-L28), [go/internal/api/server.go:1-120](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/server.go#L1-L120), [go/internal/api/routes.go:59-80](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/routes.go#L59-L80), [go/internal/api/events.go:27-74](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L27-L74)
 
 ---
 
-## App Wiring and Lifecycle
+## Server Architecture & Request Routing
 
-The server can operate in an open (unlocked) state or a locked state (when encryption is enabled and the master key has not yet been provided) [packages/server/src/index.ts:38-43](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L38-L43). 
-
-The application architecture utilizes factory functions to assemble Fastify instances:
-- `createBaseApp`: Wires shared middleware, ID generation, request logging, host and token verification guards, error response formatting, and static file serving [packages/server/src/app.ts:193-201](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L193-L201) (extended further in `buildApp` and `buildLockedApp` [packages/server/src/index.ts:13-205](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L13-L205)).
-- `startServer`: Initializes Fastify via Node's `http.createServer`, manages instance locking via `acquireInstanceLock`, tracks active handlers, and handles runtime swapping between the locked UI app and the full database-backed API app [packages/server/src/index.ts:44-205](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L44-L205).
+The core of the HTTP layer is the `Server` struct managed via `New(o Options)` [go/internal/api/api_test.go:70-78](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L70-L78). Depending on whether the library vault is locked or unlocked, the server switches between an unprivileged locked handler (limiting routes to vault unlock and status checks) and a full `openHandler` [go/internal/api/routes.go:59-80](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/routes.go#L59-L80).
 
 ```mermaid
 graph TD
-    subgraph "Lifecycle & Server"
-        startServer["startServer"] --> acquireInstanceLock["acquireInstanceLock"]
-        startServer --> Vault["Vault & AttemptLimiter"]
-        startServer --> openLibrary["openLibrary"]
-        startServer --> closeLibrary["closeLibrary"]
+    subgraph "NaturalLanguageSpace"
+        HTTPClient["HTTP Client / Wails Shell"]
+        InProcessBridge["In-Process Call Handler"]
     end
 
-    subgraph "Fastify App Builders"
-        openLibrary --> buildApp["buildApp"]
-        Vault --> buildLockedApp["buildLockedApp"]
-        buildApp --> createBaseApp["createBaseApp"]
-        buildLockedApp --> createBaseApp
+    subgraph "CodeEntitySpace"
+        ServerStruct["Server struct in server.go"]
+        ServeHTTPMethod["Server.ServeHTTP()"]
+        CheckLoopback["checkLoopback()"]
+        RouteOpen["openHandler() in routes.go"]
+        RouteLocked["vaultRoutes / lockedHandler"]
     end
 
-    subgraph "Runtime Handling"
-        createBaseApp --> serveStatic["serveStatic"]
-        createBaseApp --> fastifyInstance["FastifyInstance"]
-    end
+    HTTPClient -->|HTTP Request| ServeHTTPMethod
+    InProcessBridge -->|Direct ServeHTTP| ServeHTTPMethod
+    ServeHTTPMethod --> CheckLoopback
+    CheckLoopback -->|Unlocked| RouteOpen
+    CheckLoopback -->|Locked / Auth Required| RouteLocked
 
-    style startServer fill:none,stroke:#000,stroke-width:1px
-    style buildApp fill:none,stroke:#000,stroke-width:1px
-    style buildLockedApp fill:none,stroke:#000,stroke-width:1px
-    style createBaseApp fill:none,stroke:#000,stroke-width:1px
+    style ServerStruct fill:none,stroke:#000,stroke-width:1px
+    style ServeHTTPMethod fill:none,stroke:#000,stroke-width:1px
+    style RouteOpen fill:none,stroke:#000,stroke-width:1px
 ```
 
-Sources: `packages/server/src/app.ts:1-201`, `packages/server/src/index.ts:38-205`
+Sources: [go/internal/api/routes.go:59-80](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/routes.go#L59-L80), [go/internal/api/api_test.go:70-78](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L70-L78)
 
 ---
 
-## Static Asset Serving & Path Traversal Prevention
+## Authentication, Token Validation & Loopback Protection
 
-When `staticDir` is provided, the server serves built web/desktop UI assets [packages/server/src/app.ts:103-107](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L103-L107). The `serveStatic` function handles this with strict path-resolution checks [packages/server/src/app.ts:63-99](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L63-L99):
-
-1. **Path Normalization and Sanitization**: Decodes the URL path, drops query parameters and fragments, rejects null bytes (`\0`), and resolves paths relative to `root` using `path.resolve` and `path.posix.normalize` [packages/server/src/app.ts:64-73](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L64-L73).
-2. **Boundary Enforcement**: Asserts that resolved paths reside strictly within the base directory (`file === base || file.startsWith(base + path.sep)`), preventing directory traversal attacks [packages/server/src/app.ts:74](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L74).
-3. **Client-Side Routing Fallback**: Extension-less paths or directory roots fall back to `index.html` to support single-page application (SPA) client-side routing [packages/server/src/app.ts:76-79](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L76-L79).
-4. **Security & Caching Headers**: Injects strict Content Security Policies (`UI_CSP`), prevents MIME sniffing (`x-content-type-options: nosniff`), disables referrers, and sets immutable cache policies for asset bundles (`/assets/`) [packages/server/src/app.ts:47-48, 86-96](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L47-L48).
+The server supports two distinct operational security modes for incoming requests:
+1. **In-Process Desktop Mode**: When called directly by the Wails desktop shell, requests require no port, no token, and accept any host header [go/internal/api/api_test.go:87-108](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L87-L108).
+2. **Loopback & Token Mode**: When exposed via HTTP sockets, requests must originate from loopback IP addresses (`127.0.0.1`, [::1], or `localhost`) with a valid `Authorization: Bearer <token>` header [go/internal/api/api_test.go:110-139](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L110-L139).
 
 ```mermaid
 graph TD
-    IncomingURL["Incoming URL Request"] --> Decode["decodeURIComponent"]
-    Decode --> CheckNull{"Contains '\\0'?"}
-    CheckNull -- Yes --> Reject["Return false (404/Ignore)"]
-    CheckNull -- No --> ResolvePath["Resolve via path.resolve & path.posix.normalize"]
-    ResolvePath --> BoundsCheck{"Is within base directory?"}
-    BoundsCheck -- No --> Reject
-    BoundsCheck -- Yes --> ExtCheck{"Extension or Root?"}
-    ExtCheck -- Root or Missing --> Fallback["Serve index.html"]
-    ExtCheck -- Has Extension --> ReadFile["fs.readFile"]
-    ReadFile --> SendReply["reply.send(data) with security headers"]
+    subgraph "NaturalLanguageSpace"
+        IncomingReq["Incoming HTTP Request"]
+        TokenAuth["Bearer Token Validation"]
+        HostCheck["Loopback Host Assertion"]
+    end
 
-    style serveStatic fill:none,stroke:#000,stroke-width:1px
-    style ResolvePath fill:none,stroke:#000,stroke-width:1px
-    style BoundsCheck fill:none,stroke:#000,stroke-width:1px
+    subgraph "CodeEntitySpace"
+        ServeHTTP["Server.ServeHTTP()"]
+        CheckLoopbackFunc["checkLoopback()"]
+        VerifyToken["Authorization Header Check"]
+    end
+
+    IncomingReq --> ServeHTTP
+    ServeHTTP --> CheckLoopbackFunc
+    CheckLoopbackFunc --> HostCheck
+    HostCheck --> TokenAuth
+    TokenAuth -->|Invalid Token| Reject401["Return 401 Unauthorized"]
+    TokenAuth -->|Valid Token| ProcessRoute["Dispatch to Router"]
+
+    style ServeHTTP fill:none,stroke:#000,stroke-width:1px
+    style CheckLoopbackFunc fill:none,stroke:#000,stroke-width:1px
 ```
 
-Sources: `packages/server/src/app.ts:47-99`, `packages/server/test/static.test.ts:1-94`
+Sources: [go/internal/api/api_test.go:87-139](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L87-L139), [go/internal/api/api_test.go:26-28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L26-L28)
 
 ---
 
-## Authentication, Token Validation & Host Protection
+## Request Parsing, JSON Handling & Error Taxonomy
 
-- **Bearer Token Enforcement**: API endpoints under `/api/` require an authorization header matching the ephemeral per-launch token (`token`) generated by `startServer` [packages/server/src/index.ts:57](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/index.ts#L57), [packages/server/test/static.test.ts:65-75](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/static.test.ts#L65-L75). Static assets and the base UI routes do not require this token [packages/server/test/static.test.ts:30-42](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/static.test.ts#L30-L42).
-- **Host Header Enforcement**: The server rejects non-loopback `Host` headers to protect against DNS rebinding and cross-site request forgery attacks when bound locally [packages/server/test/static.test.ts:77-94](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/static.test.ts#L77-L94).
+Request bodies and query parameters are processed via `http.go`. 
+- **Body Decoding**: `readBody` enforces a 20 MB payload limit (`bodyLimit`), validates `application/json` structures, and handles `text/plain` inputs [go/internal/api/http.go:24-134](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/http.go#L24-L134).
+- **Error Formatting**: `writeError` catches domain errors, validation errors, and unexpected exceptions, formatting them into a uniform JSON response structure `{error: {code, message, requestId, details}}` [go/internal/api/http.go:73-87](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/http.go#L73-L87).
 
-Sources: `packages/server/src/app.ts:1-201`, `packages/server/src/index.ts:57`, `packages/server/test/static.test.ts:1-94`
+```mermaid
+graph TD
+    subgraph "NaturalLanguageSpace"
+        PayloadParsing["JSON Body Decoding & Validation"]
+        ErrorMapping["Unified Error Response Formatting"]
+    end
+
+    subgraph "CodeEntitySpace"
+        ReadBodyFn["readBody() in http.go"]
+        WriteErrorFn["writeError() in http.go"]
+        AppErrAs["apperr.As() / ValidationError"]
+    end
+
+    PayloadParsing --> ReadBodyFn
+    ReadBodyFn -->|Malformed JSON| WriteErrorFn
+    ErrorMapping --> WriteErrorFn
+    WriteErrorFn --> AppErrAs
+
+    style ReadBodyFn fill:none,stroke:#000,stroke-width:1px
+    style WriteErrorFn fill:none,stroke:#000,stroke-width:1px
+```
+
+Sources: [go/internal/api/http.go:24-134](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/http.go#L24-L134), [go/internal/api/http.go:73-87](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/http.go#L73-L87)
 
 ---
 
-## Request Validation, List Queries & Bulk Operations
+## Real-Time Event Stream / Server-Sent Events
 
-API routes validate incoming queries and bodies using [Zod](https://github.com/colinhacks/zod) schemas defined directly in the Fastify routing layer [packages/server/src/app.ts:7-16, 129-156](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L7-L16).
+Live state changes are broadcast to connected UI clients using Server-Sent Events (SSE) implemented in `events.go` [go/internal/api/events.go:27-74](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L27-L74).
+- **Subscription**: `serveEvents` subscribes to the library's event channel via `lib.Subscribe()` [go/internal/api/events.go:28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L28).
+- **Keep-Alive Pings**: A ticker (`pingEvery`) sends comment pings (`: ping\n\n`) every 25 seconds to prevent intermediate proxies or web views from dropping idle connections [go/internal/api/events.go:11-12](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L11-L12), [go/internal/api/events.go:54-71](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L54-L71).
+- **Event Forwarding**: Entity changes are formatted with `eventData` and streamed with appropriate `text/event-stream` and `no-store` caching headers [go/internal/api/events.go:15-24](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L15-L24), [go/internal/api/events.go:30-33](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L30-L33).
 
-- **List Query Parameters (`ListSchema`)**: Supports pagination (`limit`, `offset`), sorting (`sort`, `order`), free-text search (`q`), filtering (`category`, `tag`, `favorite`, `archived`), and performance optimization via field omission (`omit`) [packages/server/src/app.ts:129-147](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L129-L147).
-- **Omittable Fields (`OMITTABLE`)**: Heavy fields like `markdown`, `sections`, `writeup`, `body`, `notes`, `code`, and `whatItDoes` can be excluded from list payloads to reduce payload sizes, requiring individual item fetches on demand [packages/server/src/app.ts:118-127](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L118-L127).
-- **Bulk Operations (`BulkSchema`)**: Supports discriminated union operations (`op: 'delete'` or `op: 'patch'`) for batch processing up to 1,000 entity IDs at once [packages/server/src/app.ts:149-156](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L149-L156).
-- **Collection Validation (`collectionParam`)**: Validates collection route parameters against the known set of system collections (`COLLECTIONS`), raising a `404` error for unknown endpoints [packages/server/src/app.ts:8, 158-161](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/app.ts#L8).
-
-Sources: `packages/server/src/app.ts:7-16, 118-161`
+Sources: [go/internal/api/events.go:11-74](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/events.go#L11-L74)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+
+## Static UI Serving & Security Headers
+
+When static UI assets are bundled into the server (via `fs.FS`), `server.go` serves the single-page application and injects hardened security headers:
+- **Content Security Policy (CSP)**: Restricts frame ancestors (`frame-ancestors 'none'`) and script execution sources [go/internal/api/api_test.go:135-136](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L135-L136).
+- **No-Store Caching**: Prevents caching on sensitive API and meta responses [go/internal/api/api_test.go:93](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L93).
+
+Sources: [go/internal/api/server.go:1-120](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/server.go#L1-L120), [go/internal/api/api_test.go:93](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L93), [go/internal/api/api_test.go:135-136](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/api_test.go#L135-L136)
+
+---

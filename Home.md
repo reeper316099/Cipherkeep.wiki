@@ -5,109 +5,115 @@
 
 The following files were used as context for generating this wiki page:
 
-- [README.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md)
-- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md)
-- [eslint.config.js](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/eslint.config.js)
-- [package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json)
+- [README.md](https://github.com/reeper316099/Cipherkeep/blob/main/README.md)
+- [docs/ARCHITECTURE.md](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md)
+- [e2e/cleanup.ts](https://github.com/reeper316099/Cipherkeep/blob/main/e2e/cleanup.ts)
+- [e2e/vault.spec.ts](https://github.com/reeper316099/Cipherkeep/blob/main/e2e/vault.spec.ts)
+- [package-lock.json](https://github.com/reeper316099/Cipherkeep/blob/main/package-lock.json)
+- [package.json](https://github.com/reeper316099/Cipherkeep/blob/main/package.json)
+- [vitest.config.ts](https://github.com/reeper316099/Cipherkeep/blob/main/vitest.config.ts)
 
 </details>
 
 
 
-Cipherkeep is an offline, local-first desktop application designed for cybersecurity learning, command references, lab and CTF logs, project tracking, and spaced-repetition study [README.md:1-5]. Operating with zero telemetry, accounts, or cloud dependencies, it stores all data as plain JSON and Markdown files directly within a local directory on the user's machine [README.md:7-9]. 
+Cipherkeep is an offline, local-first desktop application designed for cybersecurity learning notes, command references, lab and CTF logs, project tracking, and spaced-repetition study [README.md:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L1-L5). Operating with zero telemetry, accounts, or cloud dependencies, all user data resides as plain JSON and Markdown files within a local directory on the host machine [README.md:7-10](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L7-L10). 
 
-This page serves as the high-level parent guide for the codebase architecture, workspace layout, and core concepts. Detailed technical specifications are delegated to child pages:
-- For installation, npm scripts, and development workflows, see [Getting Started & Development Workflow](Getting-Started-and-Development-Workflow).
-- For process models, runtime lifecycles, and request/data flows, see [System Architecture](System-Architecture).
+Following the migration from Node/Electron to a **Go + Wails + React** architecture, the application runs as a streamlined single-process desktop binary embedding the frontend assets and executing the backend logic natively [docs/ARCHITECTURE.md:15-22](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L15-L22).
 
-Sources: [README.md:1-9](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L1-L9), [package.json:10-13](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json#L10-L13)
+Sources: [README.md:1-10](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L1-L10), [docs/ARCHITECTURE.md:1-22](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L1-L22)
 
-## Monorepo Layout & Workspaces
+## Repository Layout & Workspace Structure
 
-The repository is structured as a npm-workspaces monorepo using workspace patterns defined in `package.json` [package.json:10-13]. It segregates concerns into standalone storage engines, shared business logic, backend services, frontend applications, and desktop shells [README.md:61-74].
+The repository is structured around a Go backend module and a TypeScript/React workspace layout managed via npm workspaces [package.json:10-13](https://github.com/reeper316099/Cipherkeep/blob/main/package.json#L10-L13), [README.md:73-88](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L73-L88). 
 
-```mermaid
-graph TD
-  subgraph Apps ["Applications"]
-  Desktop["apps/desktop"]
-  Web["apps/web"]
-  end
-
-  subgraph Packages ["Core Packages"]
-  Server["packages/server"]
-  JsonStore["packages/jsonstore"]
-  Shared["packages/shared"]
-  end
-
-  Desktop -->|"loads UI from"| Server
-  Web -->|"communicates via HTTP"| Server
-  Server -->|"uses storage"| JsonStore
-  Server -->|"uses types/logic"| Shared
-  Web -->|"uses schemas"| Shared
-  JsonStore -->|"uses types"| Shared
-
-  classDef default fill:#fff,stroke:#000,stroke-width:1px;
-```
-*Figure 1: Monorepo workspace dependencies and high-level interaction channels.*
-
-Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L61-L74), [package.json:10-13](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/package.json#L10-L13)
-
-The monorepo packages map to distinct architectural layers:
-- `packages/shared`: Exposes `APP_NAME`, Zod validation schemas, study algorithms, and Notion parsing utilities [README.md:65].
-- `packages/jsonstore`: Implements a standalone JSON storage engine with atomic writes, keyed mutexes, file watching, and codec support [docs/ARCHITECTURE.md:7].
-- `packages/server`: Houses the Fastify backend API (`startServer`), repositories (`JsonRepo`, `NoteRepo`), search indexing, and import/export pipelines [docs/ARCHITECTURE.md:6].
-- `apps/web`: React and Vite frontend interface [docs/ARCHITECTURE.md:5].
-- `apps/desktop`: Electron main process and preload script managing application windows, security policies, and binary packaging [docs/ARCHITECTURE.md:4].
-
-Sources: [README.md:61-74](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L61-L74), [docs/ARCHITECTURE.md:3-11](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L3-L11)
-
-## Key Concepts & Architecture Overview
-
-Cipherkeep integrates local file-system persistence with a local loopback server architecture. The desktop main process launches a Fastify instance (`startServer`) on an ephemeral loopback port, initializing a per-launch bearer token for secure communication with the React frontend [docs/ARCHITECTURE.md:15-17].
+### Monorepo Component Architecture
 
 ```mermaid
 graph TD
-  subgraph DesktopProcess ["Electron Main Process"]
-  Main["apps/desktop/src/main.ts"]
-  Preload["apps/desktop/src/preload.ts"]
+  subgraph group_go["Go Backend (go/)"]
+  node_app["go/app<br/>[Wails Shell]"]
+  node_server["go/cmd/ck-server<br/>[Loopback Server]"]
+  node_api["go/internal/api<br/>[Server & Routes]"]
+  node_jsonstore["go/internal/jsonstore<br/>[Storage Engine]"]
   end
 
-  subgraph ServerProcess ["Fastify Backend"]
-  Fastify["packages/server startServer"]
-  JsonStore["packages/jsonstore JsonStore"]
+  subgraph group_web["Web App (apps/web)"]
+  node_ui["apps/web<br/>[React UI Bundle]"]
+  node_bridge["lib/wails-bridge.ts<br/>[window.cipherkeep]"]
   end
 
-  subgraph Storage ["Local File System"]
-  Files["Data Directory (JSON & .md)"]
+  subgraph group_shared["Shared & Docs"]
+  node_shared["packages/shared<br/>[Schemas & Helpers]"]
+  node_fixtures["fixtures/<br/>[Compat & Synthetic Data]"]
+  node_docs["docs/<br/>[Architecture & Guides]"]
   end
 
-  Main -->|"spawns with token"| Fastify
-  Main -->|"opens sandboxed window"| Preload
-  Preload -->|"exposes bridge"| WebClient["apps/web"]
-  WebClient -->|"HTTP API calls"| Fastify
-  Fastify -->|"reads/writes atomically"| JsonStore
-  JsonStore -->|"persists shards"| Files
+  node_ui -->|"invokes desktop bridge"| node_bridge
+  node_bridge -->|"Wails bindings"| node_app
+  node_ui -->|"HTTP requests (/api/v1)"| node_api
+  node_api -->|"persists via"| node_jsonstore
+  node_ui -.->|"imports"| node_shared
+  node_server -->|"hosts API for dev/tests"| node_api
 
   classDef default fill:#fff,stroke:#000,stroke-width:1px;
 ```
-*Figure 2: Runtime flow bridging Electron process boundaries to the storage layer.*
+*Figure 1: High-level mapping of repository packages and code entities.*
 
-Sources: [docs/ARCHITECTURE.md:13-32](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L32)
+Sources: [README.md:73-88](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L73-L88), [docs/ARCHITECTURE.md:1-13](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L1-L13)
 
-Key subsystems include:
-- **Storage & Encryption at Rest**: Data persistence is managed via `JsonStore` and `JsonFile`, supporting optional AES-256-GCM encryption through pluggable `Codec` instances [docs/ARCHITECTURE.md:25-29].
-- **Import/Export Pipelines**: Importers validate data streams into pure in-memory plans before committing changes, enabling one-click transaction rollbacks [docs/ARCHITECTURE.md:33-38].
-- **Study Engine**: Computes spaced-repetition schedules, threat levels, and skill maps dynamically from user interaction data [README.md:18].
+The major code directories are organized as follows:
+- `go/`: Contains the backend Go modules, including the Wails desktop shell ([go/app](https://github.com/reeper316099/Cipherkeep/blob/main/go/app)), internal domain logic and repositories ([go/internal](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal)), and the loopback development server ([go/cmd/ck-server](https://github.com/reeper316099/Cipherkeep/blob/main/go/cmd/ck-server)) [docs/ARCHITECTURE.md:4-7](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L4-L7).
+- [apps/web](https://github.com/reeper316099/Cipherkeep/blob/main/apps/web): The React and Vite frontend interface [docs/ARCHITECTURE.md:8](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L8).
+- [packages/shared](https://github.com/reeper316099/Cipherkeep/blob/main/packages/shared): Pure TypeScript constants, Zod schemas, study algorithms, and wiki-link parsers shared by the web app and test harnesses [docs/ARCHITECTURE.md:9](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L9).
+- `fixtures/`: Synthetic Notion exports and compatibility libraries used for parity tests against legacy data [README.md:83-84](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L83-L84).
+- `docs/`: Comprehensive technical documentation covering system architecture, data formats, security, and migration history [README.md:92-101](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L92-L101).
 
-Sources: [README.md:11-33](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L11-L33), [docs/ARCHITECTURE.md:13-42](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L42)
+Sources: [README.md:73-88](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L73-L88), [docs/ARCHITECTURE.md:1-13](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L1-L13)
+
+## Single-Process Wails Architecture
+
+Cipherkeep utilizes Wails v2 to bind a native system web view directly to an in-process Go backend [docs/ARCHITECTURE.md:17-22](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L17-L22). There is no external network port exposed during normal desktop execution; frontend requests to `/api/v1` are intercepted and routed directly to `api.Server` handlers within the same process [docs/ARCHITECTURE.md:17-20](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L17-L20).
+
+### Runtime Request & Event Flow
+
+```mermaid
+graph TD
+  subgraph group_runtime["Runtime Process (Wails Desktop)"]
+  node_webview["Web View<br/>[apps/web]"]
+  node_bridge["Wails Bridge<br/>[wails-bridge.ts]"]
+  node_goshell["Go App Shell<br/>[go/app/app.go]"]
+  node_apiserver["API Server<br/>[go/internal/api/server.go]"]
+  node_vault["Vault Manager<br/>[go/internal/vault]"]
+  node_store["JSON Store<br/>[go/internal/jsonstore/store.go]"]
+  end
+
+  node_webview -->|"fetch(/api/v1/...)"| node_apiserver
+  node_webview -->|"desktop actions"| node_bridge
+  node_bridge -->|"window.cipherkeep"| node_goshell
+  node_apiserver -->|"guards handlers"| node_vault
+  node_apiserver -->|"reads/writes"| node_store
+  node_apiserver -.->|"Wails Events / SSE"| node_webview
+
+  classDef default fill:#fff,stroke:#000,stroke-width:1px;
+```
+*Figure 2: Runtime flow showing frontend communication via in-process API handlers and Wails bindings.*
+
+Sources: [docs/ARCHITECTURE.md:15-30](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L15-L30), [go/app/app.go:1-40](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/app.go#L1-L40)
+
+Key runtime characteristics include:
+- **Open vs. Locked Handlers**: `api.Server` manages an instance lock on the data directory and serves either the full **open** API handler or a restricted **locked** handler (`423 Locked`) when an encrypted library requires a passphrase [docs/ARCHITECTURE.md:23-26](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L23-L26).
+- **Event Dispatching**: Background file watchers and storage changes emit live updates to the frontend via Wails events in production or Server-Sent Events (SSE) on the loopback development server [docs/ARCHITECTURE.md:28-29](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L28-L29).
+
+Sources: [docs/ARCHITECTURE.md:15-30](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L15-L30)
 
 ## Child Pages & Detailed Guides
 
-To dive deeper into specific subsystems of Cipherkeep, refer to the following child pages:
-- **[Getting Started & Development Workflow](Getting-Started-and-Development-Workflow)**: Installation instructions, local development commands (`npm run dev`, `npm run test`, `npm run desktop:start`), proxy configuration, and linting rules.
-- **[System Architecture](System-Architecture)**: Detailed breakdown of the multi-process model, Fastify app swapping (open vs. locked states), and end-to-end data flow references.
+Detailed technical documentation for specific subsystems is organized into the following child pages:
+- **[Getting Started & Development Workflow](Getting-Started-and-Development-Workflow)** — Prerequisites, workspace setup, Vite proxy rules, and development scripts (`npm run dev`, `npm run app:dev`, `npm test`) [package.json:14-33](https://github.com/reeper316099/Cipherkeep/blob/main/package.json#L14-L33), [README.md:53-68](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L53-L68).
+- **[System Architecture](System-Architecture)** — In-depth breakdown of the single-process Wails model, `api.Server` routing, repository design, and event subscription models [docs/ARCHITECTURE.md:15-42](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L15-L42).
+- **[Go Migration History](Go-Migration-History)** — Phased documentation detailing the transition from Node/Electron to Go/Wails (phases 0 through 7), addressing storage parity and performance cutovers [README.md:89-91](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L89-L91).
 
-Sources: [README.md:36-56](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/README.md#L36-L56), [docs/ARCHITECTURE.md:13-22](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/ARCHITECTURE.md#L13-L22)
+Sources: [README.md:53-101](https://github.com/reeper316099/Cipherkeep/blob/main/README.md#L53-L101), [package.json:14-33](https://github.com/reeper316099/Cipherkeep/blob/main/package.json#L14-L33), [docs/ARCHITECTURE.md:15-42](https://github.com/reeper316099/Cipherkeep/blob/main/docs/ARCHITECTURE.md#L15-L42)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

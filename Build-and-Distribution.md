@@ -5,148 +5,128 @@
 
 The following files were used as context for generating this wiki page:
 
-- [.gitattributes](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.gitattributes)
-- [.github/workflows/release.yml](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml)
-- [apps/desktop/build/icon.png](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.png)
-- [apps/desktop/build/icon.svg](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.svg)
-- [apps/desktop/electron-builder.yml](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml)
-- [apps/desktop/scripts/build.mjs](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs)
-- [apps/desktop/tsconfig.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/tsconfig.json)
-- [scripts/check-public-repo.mjs](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/scripts/check-public-repo.mjs)
-- [scripts/check-public-repo.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/scripts/check-public-repo.test.ts)
+- [.gitignore](https://github.com/reeper316099/Cipherkeep/blob/main/.gitignore)
+- [docs/PACKAGING.md](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md)
+- [go/app/build/appicon.png](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/appicon.png)
+- [go/app/build/darwin/Info.plist](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/darwin/Info.plist)
+- [go/app/build/linux/cipherkeep.desktop](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/cipherkeep.desktop)
+- [go/app/build/linux/nfpm.yaml](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml)
+- [scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs)
 
 </details>
 
 
 
-This page details the build, packaging, and distribution pipeline for Cipherkeep's desktop application (`apps/desktop`). It covers the compilation script (`build.mjs`), cross-platform packaging configuration (`electron-builder.yml`), asset and icon resources, and the automated GitHub Actions release workflow.
+This page details the build, packaging, and cross-platform distribution pipeline for Cipherkeep's desktop application following the migration to Go and Wails. It covers the packaging orchestration script ([scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs)), Wails configuration, platform targets (macOS DMG, Windows NSIS/portable, Linux .deb/.rpm/.tar.gz), build assets, signing notes, and data folder storage locations.
 
 ---
 
-## 1. Build Orchestration and esbuild Compilation (`build.mjs`)
+## 1. Build Orchestration ([scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs))
 
-The desktop packaging process begins by compiling the Electron main process and preload script, and copying the built React frontend assets into the desktop package layout. This is orchestrated by `apps/desktop/scripts/build.mjs` [apps/desktop/scripts/build.mjs:1-40](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L1-L40).
+The desktop packaging process is driven by [scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs), which compiles the Go backend and Wails shell, embeds the React UI assets, and generates standalone installers in `./release` [scripts/package-app.mjs:1-7](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L1-L7).
 
-Before building, the script validates that the web frontend has already been built by checking for the existence of `index.html` in the web distribution directory [apps/desktop/scripts/build.mjs:8-12](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L8-L12). It then clears any existing `dist/` and `web/` directories within `apps/desktop` [apps/desktop/scripts/build.mjs:13-14](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L13-L14).
-
-Using `esbuild`, two main bundles are generated under Node 22 CommonJS format (`platform: 'node'`, `format: 'cjs'`, `target: 'node22'`) with bundling enabled (`bundle: true`) [apps/desktop/scripts/build.mjs:16-25](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L16-L25). `electron` is marked as external [apps/desktop/scripts/build.mjs:30,36](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L30):
-1. **Main Process**: Compiles `src/main.ts` into `dist/main.cjs` [apps/desktop/scripts/build.mjs:26-31](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L26-L31).
-2. **Preload Script**: Compiles `src/preload.ts` into `dist/preload.cjs` [apps/desktop/scripts/build.mjs:32-37](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L32-L37).
-
-Finally, the compiled web assets from `../web/dist` are copied recursively into `apps/desktop/web` [apps/desktop/scripts/build.mjs:38-39](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L38-L39).
+Before invoking the Wails build CLI, the script reads the target version from [package.json](https://github.com/reeper316099/Cipherkeep/blob/main/package.json) (or CLI arguments) and injects it into [go/app/wails.json](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/wails.json) so that platform metadata (such as macOS `Info.plist` and Windows file properties) reflects the correct release version [scripts/package-app.mjs:26-44](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L26-L44). After building, `wails.json` is restored to its original state [scripts/package-app.mjs:105-107](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L105-L107).
 
 ```mermaid
 graph TD
-    A["CheckWebDist"] -->|Exists| B["CleanDistDirs"]
-    B --> C["BuildMainProcess"]
-    B --> D["BuildPreloadScript"]
-    C -->|esbuild src/main.ts| E["dist/main.cjs"]
-    D -->|esbuild src/preload.ts| F["dist/preload.cjs"]
-    B --> G["CopyWebAssets"]
-    G -->|../web/dist| H["apps/desktop/web/"]
+    A["Node CLI: scripts/package-app.mjs"] -->|Read version| B["Update wails.json cfg.info.productVersion"]
+    B --> C["Detect OS Platform"]
+    C -->|darwin| D["wails build -platform darwin/universal"]
+    C -->|win32| E["wails build -platform windows/amd64 -nsis"]
+    C -->|linux| F["wails build -platform linux/amd64 -tags webkit2_41"]
     
     classDef default stroke:#000,fill:#fff;
 ```
-*Sources: [apps/desktop/scripts/build.mjs:1-40](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/scripts/build.mjs#L1-L40)*
+*Sources: [scripts/package-app.mjs:26-82](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L26-L82)*
 
 ---
 
-## 2. Electron Builder Configuration & Targets (`electron-builder.yml`)
+## 2. Cross-Platform Packaging Targets
 
-Once the build artifacts are prepared in `apps/desktop/dist/` and `apps/desktop/web/`, `electron-builder` packages the application into standalone binaries and installers. The configuration resides in `apps/desktop/electron-builder.yml` [apps/desktop/electron-builder.yml:1-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L1-L45).
-
-### Global Configuration
-* **`appId`**: `dev.cipherkeep.app` [apps/desktop/electron-builder.yml:1](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L1)
-* **`productName`**: `Cipherkeep` [apps/desktop/electron-builder.yml:2](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L2)
-* **`directories.output`**: `../../release` (places generated installers in the repository root `release/` directory) [apps/desktop/electron-builder.yml:4-5](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L4-L5)
-* **`asar`**: Enabled (`true`) to archive application source code into an ASAR archive [apps/desktop/electron-builder.yml:11](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L11)
-
-### Platform-Specific Targets
+Depending on the host operating system executing [scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs), different packaging toolchains and output artifact structures are generated:
 
 ```mermaid
 graph TD
-    subgraph "electron-builder.yml Targets"
-        HB["electron-builder"] --> MAC["macOS"]
-        HB --> WIN["Windows"]
-        HB --> LIN["Linux"]
+    subgraph "Code Entity Space: scripts/package-app.mjs"
+        PA["package-app.mjs"] -->|process.platform === 'darwin'| MAC["Universal DMG Pipeline"]
+        PA -->|process.platform === 'win32'| WIN["NSIS & Portable Pipeline"]
+        PA -->|process.platform === 'linux'| LIN["nfpm & Tarball Pipeline"]
         
-        MAC --> T1["dmg (universal)"]
-        WIN --> T2["nsis setup"]
-        WIN --> T3["portable"]
-        LIN --> T4["AppImage"]
-        LIN --> T5["deb"]
-        LIN --> T6["rpm"]
+        MAC --> D1["hdiutil create -> .dmg"]
+        WIN --> D2["Cipherkeep-amd64-installer.exe & Cipherkeep.exe"]
+        LIN --> D3["nfpm package (.deb, .rpm) & tar"]
     end
 
     classDef default stroke:#000,fill:#fff;
 ```
-*Sources: [apps/desktop/electron-builder.yml:1-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L1-L45)*
+*Sources: [scripts/package-app.mjs:51-104](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L51-L104)*
 
-* **macOS (`mac`)**: Builds universal DMG packages (`target: dmg`, `arch: universal`). Unsigned builds are supported by default (`identity: null`, `hardenedRuntime: false`) [apps/desktop/electron-builder.yml:15-24](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L15-L24).
-* **Windows (`win`)**: Produces standard NSIS installer setups (`nsis`) and standalone executables (`portable`) [apps/desktop/electron-builder.yml:25-34](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L25-L34).
-* **Linux (`linux`)**: Builds `AppImage`, `deb`, and `rpm` packages with the executable name set to `cipherkeep` [apps/desktop/electron-builder.yml:35-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L35-L45).
+### 2.1 macOS Targets
+On macOS, Wails builds a universal binary (`darwin/universal`) containing both `arm64` and `x86_64` architectures [scripts/package-app.mjs:52-54](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L52-L54). If the Wails CLI encounters ad-hoc signature replacement issues, `codesign` signs the `.app` bundle explicitly, followed by verification, staging with an `/Applications` symlink, and packaging via `hdiutil` into a compressed DMG [scripts/package-app.mjs:55-73](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L55-L73).
 
-Sources: [apps/desktop/electron-builder.yml:1-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L1-L45)
+### 2.2 Windows Targets
+On Windows, Wails builds the `windows/amd64` binary with NSIS integration enabled (`-nsis`) [scripts/package-app.mjs:74-75](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L74-L75). The packaging script copies the generated installer to `Cipherkeep-<version>-windows-amd64-setup.exe` and the bare executable to `Cipherkeep-<version>-windows-amd64-portable.exe` [scripts/package-app.mjs:76-80](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L76-L80).
+
+### 2.3 Linux Targets
+On Linux, Wails builds for `linux/amd64` using the `webkit2_41` build tag [scripts/package-app.mjs:82](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L82). `nfpm` is then invoked using [go/app/build/linux/nfpm.yaml](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml) to generate `.deb` and `.rpm` packages [scripts/package-app.mjs:83-98](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L83-L98). Finally, a `.tar.gz` archive is created from the binary directory [scripts/package-app.mjs:101-103](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L101-L103).
+
+Sources: [scripts/package-app.mjs:51-104](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L51-L104), [go/app/build/linux/nfpm.yaml:1-27](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L1-L27)
 
 ---
 
-## 3. Icons & Build Resources
+## 3. Build Assets & System Integration
 
-Application icons and build resources are stored in `apps/desktop/build/`. 
-* **`icon.svg`**: Vector graphic definition of the Cipherkeep application icon featuring a distinct gradient container and terminal chevron motif [apps/desktop/build/icon.svg:1-12](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.svg#L1-L12).
-* **`icon.png`**: Rasterized multi-resolution icon asset utilized during packaging across operating systems.
+The application relies on several configuration and asset files located under [go/app/build](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build):
+
+* **`appicon.png`**: High-resolution (1024x1024) application icon used across desktop launchers and packaging metadata [go/app/build/linux/nfpm.yaml:17-18](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L17-L18).
+* **`darwin/Info.plist`**: Property list template defining macOS bundle identifiers, executable names, minimum system version (`10.13.0`), and high-resolution capability [go/app/build/darwin/Info.plist:1-63](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/darwin/Info.plist#L1-L63).
+* **`linux/cipherkeep.desktop`**: Freedesktop-compliant desktop entry file setting the execution name to `cipherkeep`, icon, category (`Education`), and disabling terminal execution [go/app/build/linux/cipherkeep.desktop:1-8](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/cipherkeep.desktop#L1-L8).
+* **`linux/nfpm.yaml`**: Packaging manifest defining package metadata, maintainers, dependencies (`libgtk-3-0` / `libwebkit2gtk-4.1-0` for Debian/Ubuntu, `gtk3` / `webkit2gtk4.1` for RPM), and file installation paths [go/app/build/linux/nfpm.yaml:1-27](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L1-L27).
 
 ```mermaid
 graph TD
-    subgraph "Build Resources"
-        SVG["apps/desktop/build/icon.svg"] --> PNG["apps/desktop/build/icon.png"]
-        PNG --> EB["electron-builder"]
-        EB --> ICO["Platform Icons .ico/.icns/.png"]
+    subgraph "Build Asset Files"
+        AP["go/app/build/appicon.png"] --> NFPM["nfpm.yaml"]
+        DESK["go/app/build/linux/cipherkeep.desktop"] --> NFPM
+        PLIST["go/app/build/darwin/Info.plist"] --> WN["wails.json"]
+        NFPM --> PKG["Linux .deb / .rpm Packages"]
+        WN --> APP["macOS / Windows App Bundle"]
     end
 
     classDef default stroke:#000,fill:#fff;
 ```
-*Sources: [apps/desktop/build/icon.svg:1-12](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.svg#L1-L12), [apps/desktop/build/icon.png:1-15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.png#L1-L15)*, [apps/desktop/electron-builder.yml:1-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/electron-builder.yml#L1-L45)
+*Sources: [go/app/build/linux/nfpm.yaml:1-27](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L1-L27), [go/app/build/linux/cipherkeep.desktop:1-8](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/cipherkeep.desktop#L1-L8), [go/app/build/darwin/Info.plist:1-63](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/darwin/Info.plist#L1-L63)*
 
-Sources: [apps/desktop/build/icon.svg:1-12](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.svg#L1-L12), [apps/desktop/build/icon.png:1-15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/apps/desktop/build/icon.png#L1-L15)
+Sources: [go/app/build/linux/nfpm.yaml:1-27](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L1-L27), [go/app/build/linux/cipherkeep.desktop:1-8](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/cipherkeep.desktop#L1-L8), [go/app/build/darwin/Info.plist:1-63](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/darwin/Info.plist#L1-L63)
+
+---
+
+## 4. Signing, Notarisation & Unsigned User Experience
+
+By default, local and automated builds generated by [scripts/package-app.mjs](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs) are unsigned [docs/PACKAGING.md:6](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L6). Users will encounter platform-specific security prompts upon first execution:
+* **macOS**: Gatekeeper warns that the app "can't be opened because Apple cannot check it". Users can bypass this via Right-click → Open, or by running `xattr -dr com.apple.quarantine /Applications/Cipherkeep.app` [docs/PACKAGING.md:46-47](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L46-L47).
+* **Windows**: SmartScreen presents a "Windows protected your PC" dialog. Clicking "More info" followed by "Run anyway" permits execution [docs/PACKAGING.md:48](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L48).
+* **Linux**: Packages installed via `.deb` or `.rpm` install normally, provided runtime dependencies (`libgtk-3-0` and `libwebkit2gtk-4.1-0`) are present [docs/PACKAGING.md:49-50](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L49-L50).
+
+Production release pipelines can optionally integrate code signing and notarisation (such as Apple Developer ID certificates with `xcrun notarytool`, or Windows `signtool` with EV certificates) by supplying secrets through GitHub Actions [docs/PACKAGING.md:55-65](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L55-L65).
+
+Sources: [docs/PACKAGING.md:1-65](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L1-L65)
 
 ---
 
-## 4. Release Automation Workflow (`release.yml`)
+## 5. Data Folder Locations & Persistence
 
-Automated distribution is managed via GitHub Actions when pushing a version tag matching `v*` (e.g., `v0.1.0`) [.github/workflows/release.yml:1-6](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L1-L6).
+Cipherkeep stores user notes, vault configurations, and SQLite/JSON storage shards inside a dedicated application data directory [docs/PACKAGING.md:36-43](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L36-L43):
+* **Windows**: `%APPDATA%\Cipherkeep` [docs/PACKAGING.md:38](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L38)
+* **macOS**: `~/Library/Application Support/Cipherkeep` [docs/PACKAGING.md:38](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L38)
+* **Linux**: `$XDG_CONFIG_HOME/Cipherkeep` (or `~/.config/Cipherkeep`) [docs/PACKAGING.md:38-39](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L38-L39)
 
-### Workflow Execution Steps
-1. **Matrix Strategy**: Spawns jobs across `macos-latest`, `windows-latest`, and `ubuntu-latest` runners [.github/workflows/release.yml:14-18](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L14-L18).
-2. **Environment Setup**: Installs Node.js (version 22) with npm caching enabled [.github/workflows/release.yml:21-24](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L21-L24).
-3. **Linux Packaging Dependencies**: Installs `rpm`, `fakeroot`, and `dpkg` when running on Linux [.github/workflows/release.yml:25-27](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L25-L27).
-4. **Guards & Quality Checks**: Executes repository hygiene checks (`npm run guard`) and test suites (`npm test`) before packaging [.github/workflows/release.yml:28-30](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L28-L30).
-5. **Compilation & Packaging**: Runs `npm run desktop:build` followed by `npx electron-builder --config electron-builder.yml --publish never` [.github/workflows/release.yml:31-34](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L31-L34).
-6. **Artifact Upload**: Uploads generated installers (`.dmg`, `.exe`, `.AppImage`, `.deb`, `.rpm`) as workflow artifacts [.github/workflows/release.yml:35-44](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L35-L44).
-7. **Draft Release Publication**: A final `publish` job downloads all matrix artifacts and publishes a draft GitHub release using `softprops/action-gh-release` [.github/workflows/release.yml:46-59](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L46-L59).
+Session-specific files (window geometry, internal data-folder pointers, and webview profiles) are isolated within the hidden `.desktop-session` folder inside the data directory, ensuring they are excluded from backups [docs/PACKAGING.md:39-41](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L39-L41). The data directory location can be overridden globally using the `CIPHERKEEP_DATA_DIR` environment variable or adjusted dynamically within the application via Settings → Data folder [docs/PACKAGING.md:41-42](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L41-L42).
 
-```mermaid
-graph TD
-    TAG["Push Tag v*"] --> GH["GitHub Actions Release Workflow"]
-    GH --> MATRIX["Matrix Build (macOS, Windows, Linux)"]
-    
-    subgraph "Build Job"
-        MATRIX --> CK["npm ci"]
-        CK --> GUARD["npm run guard (check-public-repo.mjs)"]
-        GUARD --> TEST["npm test (Vitest)"]
-        TEST --> DB["npm run desktop:build (build.mjs)"]
-        DB --> EB["npx electron-builder"]
-        EB --> ART["Upload Installers Artifacts"]
-    end
-    
-    ART --> PUB["Publish Job (action-gh-release)"]
-    PUB --> DRAFT["Create Draft GitHub Release"]
-
-    classDef default stroke:#000,fill:#fff;
-```
-*Sources: [.github/workflows/release.yml:1-59](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L1-L59), [scripts/check-public-repo.mjs:1-72](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/scripts/check-public-repo.mjs#L1-L72)*
-
-Sources: [.github/workflows/release.yml:1-59](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.github/workflows/release.yml#L1-L59)
+Sources: [docs/PACKAGING.md:36-43](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L36-L43)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
+
+Sources: [scripts/package-app.mjs:1-109](https://github.com/reeper316099/Cipherkeep/blob/main/scripts/package-app.mjs#L1-L109), [docs/PACKAGING.md:1-65](https://github.com/reeper316099/Cipherkeep/blob/main/docs/PACKAGING.md#L1-L65), [go/app/build/linux/nfpm.yaml:1-27](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/nfpm.yaml#L1-L27), [go/app/build/linux/cipherkeep.desktop:1-8](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/linux/cipherkeep.desktop#L1-L8), [go/app/build/darwin/Info.plist:1-63](https://github.com/reeper316099/Cipherkeep/blob/main/go/app/build/darwin/Info.plist#L1-L63)
+
+---

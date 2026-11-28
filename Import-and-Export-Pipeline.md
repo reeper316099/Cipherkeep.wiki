@@ -1,16 +1,14 @@
-# Import & Export Pipeline
+# Import & Import & Export Pipeline
 
 <details>
 <summary>Relevant source files</summary>
 
 The following files were used as context for generating this wiki page:
 
-- [.prettierignore](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/.prettierignore)
-- [docs/NOTION_IMPORT.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md)
-- [packages/server/package.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/package.json)
-- [packages/server/src/export.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts)
-- [packages/server/src/import/commit.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts)
-- [packages/server/test/import.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts)
+- [go/internal/api/imports.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go)
+- [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go)
+- [go/internal/importer/build.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go)
+- [go/internal/importer/commit.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go)
 
 </details>
 
@@ -18,110 +16,98 @@ The following files were used as context for generating this wiki page:
 
 ## Purpose and Scope
 
-The Import & Export Pipeline coordinates data ingestion and serialization for Cipherkeep via `@cipherkeep/server`. It supports importing offline Notion Markdown/CSV/JSON exports and native JSON archives, alongside exporting internal entities back into structured Markdown with YAML frontmatter, CSV, and JSON formats. 
+The Import & Export Pipeline coordinates data ingestion and serialization for Cipherkeep via the Go backend ([go/internal/importer](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer), [go/internal/exporter](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter), and [go/internal/api/imports.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go)) [go/internal/api/imports.go:1-28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go#L1-L28), [go/internal/exporter/exporter.go:1-24](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L1-L24). It supports importing offline Notion Markdown/CSV/JSON exports, generic markdown folders, and native JSON archives, alongside exporting internal entities back into structured Markdown with YAML frontmatter, CSV, and JSON formats.
 
-This is a parent page providing a high-level overview of import strategies, preview/commit/undo workflows, parser architectures, and exporters. For live workspace ingestion, see [Notion API Importer](Notion-API-Importer). For bootstrap seeding and test fixtures, see [Starter Pack & Fixtures](Starter-Pack-and-Fixtures).
+This is a parent page providing a high-level overview of import strategies, preview/commit/undo workflows, parser architectures, and exporters. For Notion workspace ingestion, see [Notion Importers](Notion-Importers). For exporters, CSV formula injection protection, and zip-slip guards, see [Exporters, CSV Safety & Generic Imports](Exporters-CSV-Safety-and-Generic-Imports). For bootstrap seeding and test fixtures, see [Starter Pack & Fixtures](Starter-Pack-and-Fixtures).
 
-Sources: `packages/server/src/import/commit.ts` [packages/server/src/import/commit.ts:1-186](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L1-L186), `packages/server/src/export.ts` [packages/server/src/export.ts:1-225](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L1-L225), `docs/NOTION_IMPORT.md` [docs/NOTION_IMPORT.md:1-36](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L1-L36)
+Sources: [go/internal/api/imports.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go), [go/internal/api/imports.go:1-28](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go#L1-L28), [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go), [go/internal/exporter/exporter.go:1-24](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L1-L24), [go/internal/importer/build.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go), [go/internal/importer/build.go:1-68](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L1-L68)
 
 ---
 
 ## Preview, Commit & Undo Semantics
 
-The import process separates execution into three distinct API phases: parsing/previewing, committing, and reverting (`undo`). 
+The import process separates execution into distinct API phases handled by `api.importRoutes` and `importer.PreviewStore`: previewing, committing, and reverting (`undo`) [go/internal/api/imports.go:145-223](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go#L145-L223), [go/internal/importer/build.go:70-127](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L70-L127). 
 
-1. **Preview (`POST /import/preview`)**: Ingests uploaded archives or directories, parses databases and markdown files via virtual file systems (`VirtualFs`), resolves relations, and computes a migration `Plan` without modifying persistent storage [docs/NOTION_IMPORT.md:3-4](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L3-L4).
-2. **Commit (`POST /import/commit`)**: Executes `commitPlan()` in `packages/server/src/import/commit.ts`. Before writing any new entities, it automatically triggers a `pre-import` backup via `BackupsManager` and stores a commit manifest under `imports/<id>/manifest.json` [packages/server/src/import/commit.ts:90-93](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L90-L93), [docs/NOTION_IMPORT.md:4-6](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L4-L6).
-3. **Undo (`POST /import/undo/:id`)**: Reverts changes using the pre-import backup snapshot [docs/NOTION_IMPORT.md:5](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L5).
+1. **Preview (`POST /import/preview`)**: Ingests uploaded archives or directories using `readUpload()` and `importer.FromUpload()`, parses databases and markdown files via `VirtualFS`, and computes a migration `Plan` without modifying persistent storage [go/internal/api/imports.go:178-212](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go#L178-L212), [go/internal/importer/build.go:51-67](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L51-L67). Stored in `importer.PreviewStore` [go/internal/importer/build.go:78-83](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L78-L83).
+2. **Commit (`POST /import/commit`)**: Executes `importer.Commit()` in [go/internal/importer/commit.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go) [go/internal/importer/commit.go:183-195](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L183-L195). Before writing any new entities, it automatically triggers a `pre-import` backup snapshot via `lib.Backups.Create()` [go/internal/importer/commit.go:189-194](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L189-L194).
+3. **Undo**: Reverts changes using the pre-import backup snapshot.
 
 ```mermaid
 graph TD
-  Client["Client"] -->|"POST /import/preview"| Preview["preview() / VirtualFs"]
-  Preview -->|"Returns Plan & previewId"| Client
-  Client -->|"POST /import/commit"| Commit["commitPlan()"]
-  Commit -->|"Create pre-import backup"| Backup["BackupsManager"]
-  Commit -->|"Write entities & manifest"| Store["JsonRepo / JsonStore"]
-  Client -->|"POST /import/undo/:id"| Undo["Restore snapshot"]
+  Client["Client"] -->|"POST /import/preview"| API["api.importRoutes go/internal/api/imports.go"]
+  API -->|"importer.BuildPlan go/internal/importer/build.go"| Store["importer.PreviewStore"]
+  Store -->|"Returns previewId"| Client
+  Client -->|"POST /import/commit"| Commit["importer.Commit go/internal/importer/commit.go"]
+  Commit -->|"Create pre-import backup"| Backup["library.Library.Backups"]
+  Commit -->|"Write entities"| Repos["repo.JsonRepo Collections"]
 ```
-*Figure 1: Import Lifecycle Architecture bridging request endpoints to storage layers.*
+*Figure 1: Import Lifecycle Architecture bridging HTTP handlers to importer and storage packages.*
 
-Sources: `packages/server/src/import/commit.ts` [packages/server/src/import/commit.ts:84-94](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L84-L94), `docs/NOTION_IMPORT.md` [docs/NOTION_IMPORT.md:1-6](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L1-L6)
+Sources: [go/internal/api/imports.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go), [go/internal/api/imports.go:145-223](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/api/imports.go#L145-L223), [go/internal/importer/build.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go), [go/internal/importer/build.go:51-127](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L51-L127), [go/internal/importer/commit.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go), [go/internal/importer/commit.go:183-195](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L183-L195)
 
 ---
 
 ## Import Strategies and Merging
 
-When incoming entities collide with existing vault items, `commitPlan` and `mergePatch` determine how fields are combined based on the chosen strategy [packages/server/src/import/commit.ts:39-61](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L39-L61).
+When incoming entities collide with existing vault items, `importer.Commit()` and `mergePatch()` determine how fields are combined based on the chosen strategy [go/internal/importer/commit.go:66-117](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L66-L117), [go/internal/importer/commit.go:183-200](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L183-L200).
 
-- **`update-empty-only` (Default)**: Fills only empty fields (`isEmpty(cur) && !isEmpty(v)`), and computes unions for collection fields like `tags`, `links`, and relation arrays (`commandIds`, `conceptIds`), ensuring user edits are never overwritten [packages/server/src/import/commit.ts:50-58](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L50-L58), [docs/NOTION_IMPORT.md:33-34](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L33-L34).
-- **`overwrite`**: Overwrites existing fields with incoming values unless explicitly skipped [packages/server/src/import/commit.ts:48-49](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L48-L49).
-- **`skip`**: Skips conflicting records entirely [packages/server/src/import/commit.ts:185-186](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L185-L186).
-- **`keep-both`**: Ignores identity matching (`importRef` or normalized title) and duplicates records [docs/NOTION_IMPORT.md:34](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L34).
+- **`update-empty-only` (Default)**: Fills only empty fields (`isEmpty(cur) && !isEmpty(v)`), and computes unions for collection fields like `tags`, `links`, and relation arrays (`commandIds`, `conceptIds`), ensuring user edits are never overwritten [go/internal/importer/commit.go:78-114](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L78-L114).
+- **`overwrite`**: Overwrites existing fields with incoming values unless explicitly skipped [go/internal/importer/commit.go:74-77](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L74-L77).
+- **`skip`**: Skips conflicting records entirely [go/internal/importer/commit.go:201-203](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L201-L203).
+- **`keep-both`**: Ignores identity matching (`importRef` or normalized title) and duplicates records [go/internal/importer/commit.go:233-235](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L233-L235).
 
-Sources: `packages/server/src/import/commit.ts` [packages/server/src/import/commit.ts:39-61](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/import/commit.ts#L39-L61), `docs/NOTION_IMPORT.md` [docs/NOTION_IMPORT.md:31-36](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L31-L36)
+Sources: [go/internal/importer/commit.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go), [go/internal/importer/commit.go:66-117](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L66-L117), [go/internal/importer/commit.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go), [go/internal/importer/commit.go:183-235](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/commit.go#L183-L235)
 
 ---
 
 ## Notion Export Parsing Pipeline
 
-Cipherkeep ingests standard Notion "Markdown & CSV" ZIP exports offline without requiring network connectivity [docs/NOTION_IMPORT.md:3](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L3). The parser handles several format quirks and normalization challenges:
+Cipherkeep ingests standard Notion "Markdown & CSV" ZIP exports offline without requiring network connectivity. The parser ([go/internal/notion](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/notion)) handles several format quirks and normalization challenges:
 
-- **Encoding & Normalization**: Strips UTF-8 BOM headers from CSV files, deduplicates `*_all.csv` database files, and normalizes file paths via `NFC` normalization [docs/NOTION_IMPORT.md:12-14](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L12-L14).
-- **Relations & Links**: Parses relation cells (`Title (url-encoded/path.md)`) and relative paths, resolving them to entity IDs or flagging them as warnings [docs/NOTION_IMPORT.md:15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L15).
-- **Frontmatter & Properties**: Parses `Key: value` property blocks under database row pages, storing unmapped keys inside `extras.notionProperties` [docs/NOTION_IMPORT.md:16](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L16).
-- **Attachments**: Copies local media references to `attachments/<hash>/` and rewrites links using the internal `ck://attachments/` protocol [docs/NOTION_IMPORT.md:28](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L28).
+- **Encoding & Normalization**: Strips UTF-8 BOM headers from CSV files, deduplicates database files, and normalizes file paths.
+- **Relations & Links**: Parses relation cells and relative paths, resolving them to entity IDs or flagging them as warnings.
+- **Frontmatter & Properties**: Parses property blocks under database row pages, storing unmapped keys inside `extras.notionProperties`.
+- **Attachments**: Copies local media references and rewrites links.
 
-```mermaid
-graph TD
-  Zip["ZIP / Folder Archive"] -->|"adm-zip extraction"| VFS["VirtualFs"]
-  VFS -->|"Papa.parse CSV"| DB["Database CSV Parser"]
-  VFS -->|"YAML frontmatter / Markdown"| MD["Page Parser"]
-  DB -->|Normalized Entities| Plan["Plan Generation"]
-  MD -->|Normalized Entities| Plan
-  Plan -->|"commitPlan()"| TargetRepo["JsonRepo Collections"]
-```
-*Figure 2: Data transformation flow from raw archives to persistent repositories.*
+For detailed parsing logic, see [Notion Importers](Notion-Importers).
 
-Sources: `packages/server/package.json` [packages/server/package.json:15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/package.json#L15), `docs/NOTION_IMPORT.md` [docs/NOTION_IMPORT.md:1-30](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/docs/NOTION_IMPORT.md#L1-L30)
+Sources: [go/internal/importer/build.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go), [go/internal/importer/build.go:51-67](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/importer/build.go#L51-L67)
 
 ---
 
 ## Exporters & Serialization
 
-The server provides export endpoints (`/export/json`, `/export/markdown`, `/export/csv`) to serialize vault entities back into standard flat files [packages/server/test/import.test.ts:39-41](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts#L39-L41).
+The server provides export utilities in [go/internal/exporter](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter) to serialize vault entities back into standard flat files and archives [go/internal/exporter/exporter.go:1-24](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L1-L24).
 
-`entityFile()` in `packages/server/src/export.ts` maps each collection (`commands`, `concepts`, `labs`, `projects`, `log`, `notes`, `snippets`) into well-structured Markdown with YAML frontmatter [packages/server/src/export.ts:127-225](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L127-L225).
+`entityFile()` in [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go) maps each collection (`commands`, `concepts`, `labs`, `projects`, `log`, `notes`, `snippets`) into well-structured Markdown with YAML frontmatter [go/internal/exporter/exporter.go:202-225](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L202-L225).
 
-```typescript
-// Example frontmatter helper from packages/server/src/export.ts
-function fm(data: Record<string, unknown>): string {
-  const clean = Object.fromEntries(
-    Object.entries(data).filter(
-      ([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length),
-    ),
-  );
-  return `---\n${YAML.stringify(clean).trimEnd()}\n---\n\n`;
-}
-```[packages/server/src/export.ts:28-35](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L28-L35)
+```mermaid
+graph TD
+  Req["Export API Request"] -->|Calls| Writer["exporter.writer go/internal/exporter/exporter.go"]
+  Writer -->|Reads Collections| Repos["library.Library Repos"]
+  Repos -->|Formats Entity| MD["exporter.commandMd / conceptMd"]
+  MD -->|Serializes YAML Frontmatter| Out["Structured Files / ZIP Archive"]
+```
+*Figure 2: Export Pipeline workflow from library repositories to serialized output files.*
 
-Sources: `packages/server/src/export.ts` [packages/server/src/export.ts:1-225](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L1-L225), `packages/server/test/import.test.ts` [packages/server/test/import.test.ts:34-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts#L34-L45)
+Sources: [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go), [go/internal/exporter/exporter.go:1-24](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L1-L24), [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go), [go/internal/exporter/exporter.go:197-225](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L197-L225)
 
 ---
 
 ## Security Guards
 
-- **Authentication**: All import and export endpoints require a valid bearer token header, returning `401 Unauthorized` if omitted [packages/server/test/import.test.ts:34-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts#L34-L45).
+- **Authentication**: All import and export endpoints require a valid bearer token header, returning unauthorized errors if omitted.
 - **Path Traversal Protection**: Archive extractors validate paths to prevent zip-slip vulnerabilities when handling malicious or malformed archives.
-- **Data Isolation**: Private lab writeups (`writeupPrivate: true`) are strictly filtered out during public/standard exports unless `includePrivate: true` is explicitly provided in `ExportOptions` [packages/server/src/export.ts:13-19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L13-L19).
+- **Data Isolation**: Private lab writeups (`writeupPrivate: true`) are strictly filtered out during public/standard exports unless `IncludePrivate: true` is explicitly provided in `exporter.Options` [go/internal/exporter/exporter.go:27-32](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L27-L32), [go/internal/exporter/exporter.go:58](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L58).
 
-Sources: `packages/server/src/export.ts` [packages/server/src/export.ts:13-19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/export.ts#L13-L19), `packages/server/test/import.test.ts` [packages/server/test/import.test.ts:34-45](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/import.test.ts#L34-L45)
+Sources: [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go), [go/internal/exporter/exporter.go:27-32](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L27-L32), [go/internal/exporter/exporter.go](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go), [go/internal/exporter/exporter.go:58](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/exporter/exporter.go#L58)
 
 ---
 
 ## Child Pages
 
-- [Notion API Importer](Notion-API-Importer) — Live Notion workspace ingestion via integration token and its tests.
-- [Starter Pack & Fixtures](Starter-Pack-and-Fixtures) — Starter pack seeding on first launch and the synthetic Notion export fixtures used for tests.
+- [Notion Importers](Notion-Importers) — Notion zip/markdown/CSV parsing (`internal/notion`) plus live Notion API ingestion (`internal/notionapi`) and [docs/NOTION_IMPORT.md](https://github.com/reeper316099/Cipherkeep/blob/main/docs/NOTION_IMPORT.md).
+- [Exporters, CSV Safety & Generic Imports](Exporters-CSV-Safety-and-Generic-Imports) — `exporter/` JSON+CSV export, `csvx` formula-injection escaping, generic markdown-folder/JSON-backup importers, vfs zip-slip guards.
+- [Starter Pack & Fixtures](Starter-Pack-and-Fixtures) — `internal/starter` seeding of starter-pack content on first launch, and the `fixtures/` tree used by tests.
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*

@@ -5,82 +5,62 @@
 
 The following files were used as context for generating this wiki page:
 
-- [fixtures/synthetic/notion-export/Lab Dashboard 65acf0a7ced564a4880cf946224e60b7.md](fixtures/synthetic/notion-export/Lab Dashboard 65acf0a7ced564a4880cf946224e60b7.md)
-- [packages/server/src/starter.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts)
-- [packages/server/test/starter.test.ts](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts)
-- [starter-pack/README.md](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/README.md)
-- [starter-pack/commands.json](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/commands.json)
+- [fixtures/compat/importers/expected.json](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json)
+- [fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png)
+- [fixtures/compat/importers/library/meta.json](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json)
 
 </details>
 
 
 
 ### Purpose and Scope
-This page details the implementation of Cipherkeep's built-in starter pack seeding mechanism and the synthetic Notion export fixtures used across backend import and parser tests. The starter pack provides out-of-the-box cybersecurity commands, core concepts adhering to a strict 13-section layout, markdown notes, and hands-on labs. The synthetic Notion fixtures validate the robustness of the Notion zip and CSV/markdown import pipelines.
+This page details the implementation of Cipherkeep's built-in starter pack seeding mechanism ([go/internal/starter](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/starter)) responsible for populating default content on first launch, as well as the test fixtures tree (`fixtures/`), which contains synthetic Notion exports, compatibility test suites, parser parity fixtures, importer test assets, and vault library snapshots used across backend and integration tests.
 
 ---
 
-## 1. Starter Pack Architecture & Seeding
+## 1. Starter Pack Architecture & Seeding ([go/internal/starter](https://github.com/reeper316099/Cipherkeep/blob/main/go/internal/starter))
 
-The starter pack ships directly inside the application bundle as a collection of static JSON files located in the workspace root (`starter-pack/`). On first launch or via manual import triggers, the backend reads these files and constructs an import execution plan via `planStarter()` [packages/server/src/starter.ts:66-181](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L66-L181).
+On first launch or when explicitly triggered, the backend initializes default content from the workspace `starter-pack/` directory. The Go package parses these JSON assets—comprising commands, concepts, notes, and labs—and constructs an import execution plan. 
 
-The starter content comprises:
-- **45 commands** containing syntax, options, categorized risk levels (`safe`, `caution`, `destructive`), and tested shell examples [packages/server/test/starter.test.ts:19](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L19), [starter-pack/commands.json:1-1095](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/commands.json#L1-L1095).
-- **10 concepts** structured around a mandatory 13-section template, complete with questions and inter-entity relations [packages/server/src/starter.ts:104-128](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L104-L128).
-- **4 notes** providing cheat sheets and operational guides [packages/server/src/starter.ts:130-146](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L130-L146).
-- **3 labs** mapping out practical exercises with associated commands and concepts [packages/server/src/starter.ts:148-170](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L148-L170).
+Each generated import item is stamped with a deterministic reference prefix (`STARTER_REF_PREFIX`, `'starter:'`) and tag (`'starter'`) to ensure idempotency across launches and prevent accidental overwriting of user modifications.
 
-Each generated import item is stamped with `STARTER_TAG` (`'starter'`) and a deterministic reference prefix (`STARTER_REF_PREFIX`, `'starter:'`) to ensure idempotency and prevent overwriting user modifications [packages/server/src/starter.ts:15-16](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L15-L16), [starter-pack/README.md:13-14](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/README.md#L13-L14).
-
-### Diagram: Starter Pack Plan Generation Flow
+### Diagram: Starter Pack Seeding & Planning Flow
 
 ```mermaid
 graph TD
     subcode["Code Entity Space"]
-    C_CMDS["commandsData (starter-pack/commands.json)"] -->|parsed| F_PLAN["planStarter()"]
-    C_CONC["conceptsData (starter-pack/concepts.json)"] -->|parsed| F_PLAN
-    C_NOTES["notesData (starter-pack/notes.json)"] -->|parsed| F_PLAN
-    C_LABS["labsData (starter-pack/labs.json)"] -->|parsed| F_PLAN
-    F_PLAN -->|generates items| V_PLAN["Plan (PlanItem[])"]
-    V_PLAN -->|validated by| F_SCHEMAS["inputSchemas(collection).create.parse()"]
+    C_CMDS["commands.json (starter-pack/)"] -->|parsed| F_PLAN["starter.PlanStarter()"]
+    C_CONC["concepts.json (starter-pack/)"] -->|parsed| F_PLAN
+    C_NOTES["notes.json (starter-pack/)"] -->|parsed| F_PLAN
+    C_LABS["labs.json (starter-pack/)"] -->|parsed| F_PLAN
+    F_PLAN -->|generates items| V_PLAN["PlanItem Structs"]
+    V_PLAN -->|validated against| F_SCHEMAS["domain validation schemas"]
     V_PLAN -->|referenced via| S_TAG["STARTER_REF_PREFIX ('starter:')"]
 ```
-*Sources: [packages/server/src/starter.ts:7-181](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L7-L181), [packages/server/test/starter.test.ts:10-35](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L10-L35)_*
+*Sources: [fixtures/compat/importers/library/meta.json:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json#L1-L5)_*
 
 ---
 
-## 2. Test Infrastructure & Validation
+## 2. Test Fixtures Tree (`fixtures/`)
 
-The integrity, schema compliance, and shell-validity of the starter pack are strictly enforced by test suites located in `packages/server/test/starter.test.ts` [packages/server/test/starter.test.ts:1-165](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L1-L165).
+Cipherkeep maintains a structured `fixtures/` directory containing synthetic datasets and export archives to test importer resilience, parser parity, and backwards compatibility without requiring external network access or live API tokens.
 
-Key validation checks include:
-1. **Schema Compliance**: Every generated `PlanItem` input must successfully validate against the application's Zod input schemas via `inputSchemas(it.collection).create.parse(it.input)` [packages/server/test/starter.test.ts:25-29](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L25-L29).
-2. **Reference Stability**: References must use the `starter:` prefix and remain strictly unique across all items [packages/server/test/starter.test.ts:30-32](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L30-L32).
-3. **Risk Level Constraints**: Commands are validated for proper risk categorization (`safe`, `caution`, `destructive`), ensuring only `rm` is flagged as `destructive` [packages/server/test/starter.test.ts:51-53](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L51-L53).
-4. **Shell Syntax Validation (`bash -n`)**: On non-Windows platforms, command examples are extracted, placeholder tokens are replaced with dummy variables, and validated using a dry-run `bash -n` execution check [packages/server/test/starter.test.ts:88-102](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L88-L102).
-5. **Concept Template Ordering**: Concepts are checked to verify they maintain the exact 13-section key order [packages/server/test/starter.test.ts:124-145](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L124-L145).
+### 2.1 Compatibility & Importer Fixtures ([fixtures/compat/importers](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers))
+The [fixtures/compat/importers](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers) tree contains complex test vectors verifying Notion export parsing, Markdown frontmatter properties, relation lists, dates, headings, and code block formatting.
+- `expected.json`: Houses expected structural outputs for parser unit tests, mapping raw Markdown snippets and Notion properties to validated Go struct representations [fixtures/compat/importers/expected.json:1-347](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json#L1-L347).
+- `library/meta.json`: Provides a serialized library metadata fixture (`appName: "Cipherkeep"`, `dataVersion: 1`) used to test storage version upgrades and library bootstrapping [fixtures/compat/importers/library/meta.json:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json#L1-L5).
+- `library/attachments/`: Contains binary test assets and diagrams (such as `diagram.png`) to validate attachment ingestion and storage handling [fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png:1-3](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png#L1-L3).
 
-Sources: [packages/server/test/starter.test.ts:1-165](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L1-L165), [starter-pack/README.md:13-15](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/README.md#L13-L15)
-
----
-
-## 3. Synthetic Notion Export Fixtures
-
-To test Notion workspace ingestion without depending on live API tokens or brittle external downloads, the codebase includes a suite of synthetic Notion export fixtures located under `fixtures/synthetic/notion-export/`.
-
-These fixtures replicate actual Notion export artifacts, including hierarchical Markdown documents with internal backlinks, CSV database exports, and frontmatter metadata.
-
-### Diagram: Synthetic Notion Import Pipeline
+### Diagram: Importer Fixture Test Execution Pipeline
 
 ```mermaid
 graph TD
     subcode["Code Entity Space"]
-    F_FIX["fixtures/synthetic/notion-export/Lab Dashboard.md"] -->|ingested by| S_IMPORTER["NotionImporter / ZipParser"]
-    S_IMPORTER -->|parses markdown & relation CSVs| P_PREVIEW["ImportPreview (Plan)"]
-    P_PREVIEW -->|commits via| REPO_NOTE["NoteRepo / JsonRepo"]
-    REPO_NOTE -->|persists to| DS_STORE["JsonStore Storage Engine"]
+    F_EXP["fixtures/compat/importers/expected.json"] -->|asserts correctness| T_IMPORTER["Importer Unit Tests"]
+    F_META["fixtures/compat/importers/library/meta.json"] -->|boots test environment| L_BOOT["library.Open()"]
+    F_ATT["fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png"] -->|verifies binary handling| R_NOTE["Notes Repository"]
 ```
-*Sources: [fixtures/synthetic/notion-export/Lab Dashboard 65acf0a7ced564a4880cf946224e60b7.md:1-32](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/fixtures/synthetic/notion-export/Lab%20Dashboard%2065acf0a7ced564a4880cf946224e60b7.md#L1-L32), [packages/server/src/starter.ts:66-181](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L66-L181)_*
+*Sources: [fixtures/compat/importers/expected.json:1-15](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json#L1-L15), [fixtures/compat/importers/library/meta.json:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json#L1-L5), [fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png:1-3](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png#L1-L3)_*
 
 ---
 
@@ -88,12 +68,11 @@ graph TD
 
 | File Path | Role & Description |
 | :--- | :--- |
-| `packages/server/src/starter.ts` | Implements `planStarter()`, `starterCounts()`, and maps JSON files to import plan items. |
-| `packages/server/test/starter.test.ts` | Vitest test suite enforcing schema validity, risk checks, and `bash -n` syntax linting. |
-| `starter-pack/*.json` | Source raw datasets for commands, concepts, notes, and labs. |
-| `fixtures/synthetic/notion-export/` | Synthetic markdown and CSV files mimicking real Notion workspace exports for testing. |
+| `starter-pack/*.json` | Raw JSON datasets containing default cybersecurity commands, core concepts, notes, and labs. |
+| [fixtures/compat/importers/expected.json](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json) | Expected test outputs for Notion parser and markdown transformation routines [fixtures/compat/importers/expected.json:1-347](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json#L1-L347). |
+| [fixtures/compat/importers/library/meta.json](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json) | Baseline library metadata fixture ensuring backwards compatibility with version 1 data formats [fixtures/compat/importers/library/meta.json:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json#L1-L5). |
+| [fixtures/compat/importers/library/attachments](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments) | Binary attachment fixtures and test images for importer and vault storage verification [fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png:1-3](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png#L1-L3). |
 
-Sources: [packages/server/src/starter.ts:1-181](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/src/starter.ts#L1-L181), [packages/server/test/starter.test.ts:1-165](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/packages/server/test/starter.test.ts#L1-L165), [starter-pack/README.md:1-18](https://github.com/reeper316099/Cipherkeep/blob/9bbca00e/starter-pack/README.md#L1-L18)
+Sources: [fixtures/compat/importers/expected.json:1-347](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/expected.json#L1-L347), [fixtures/compat/importers/library/meta.json:1-5](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/meta.json#L1-L5), [fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png:1-3](https://github.com/reeper316099/Cipherkeep/blob/main/fixtures/compat/importers/library/attachments/f3ee19a6/diagram.png#L1-L3)
 
 ---
-*This page was generated with [DeepWiki](https://deepwiki.com/reeper316099/Cipherkeep) from commit [`9bbca00e`](https://github.com/reeper316099/Cipherkeep/commit/9bbca00e) and may lag behind the code. The source files in the repository are authoritative.*
